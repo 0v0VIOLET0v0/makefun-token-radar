@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Token launch radar · radar-2</p>
+    <h1>Token Radar</h1>
+    <p class="lede">Every protocol in the snapshot that still records no token, ranked by what a token would be worth — priced off the live market, not picked by hand.</p>
+    <p class="meta" id="meta">Loading the board…</p>
+  </div>
+</header>
+
+<main>
+  <section class="stats" id="stats" aria-label="Board summary"></section>
+
+  <nav class="tabs" aria-label="Views">
+    <button type="button" data-view="board" class="tab active" aria-current="true">Board</button>
+    <button type="button" data-view="live" class="tab">Live tokens</button>
+    <button type="button" data-view="model" class="tab">The model</button>
+  </nav>
+
+  <section id="view-board" class="view">
+    <div class="controls" role="search">
+      <label class="ctl ctl-search">Search
+        <input id="q" type="search" placeholder="Name or slug…" autocomplete="off">
+      </label>
+      <label class="ctl">Category
+        <select id="category"><option value="">All categories</option></select>
+      </label>
+      <label class="ctl">Chain
+        <select id="chain"><option value="">All chains</option></select>
+      </label>
+      <label class="ctl">TVL
+        <select id="tvl">
+          <option value="">Any TVL</option>
+          <option value="watchlist">Watchlist (≥ $50M)</option>
+          <option value="100">≥ $100M</option>
+          <option value="10">≥ $10M</option>
+          <option value="early">Early (&lt; $50M)</option>
+        </select>
+      </label>
+      <label class="ctl">Sort
+        <select id="sort">
+          <option value="rank">Rank (implied value ↓)</option>
+          <option value="tvl">TVL ↓</option>
+          <option value="growth">7-day growth ↓</option>
+          <option value="age">Age ↓</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </label>
+      <fieldset class="ctl scope">
+        <legend>Scope</legend>
+        <label><input type="radio" name="scope" value="all" checked> All</label>
+        <label><input type="radio" name="scope" value="watchlist"> Watchlist</label>
+        <label><input type="radio" name="scope" value="early"> Early</label>
+      </fieldset>
+    </div>
+
+    <p class="count" id="count" aria-live="polite"></p>
+
+    <div class="table-wrap">
+      <table id="board">
+        <thead>
+          <tr>
+            <th scope="col" class="num">#</th>
+            <th scope="col">Protocol</th>
+            <th scope="col">Category</th>
+            <th scope="col">Chains</th>
+            <th scope="col" class="num">TVL</th>
+            <th scope="col" class="num">7d</th>
+            <th scope="col" class="num">Age</th>
+            <th scope="col" class="num">Multiple</th>
+            <th scope="col" class="num">Implied value</th>
+            <th scope="col"><span class="vh">Detail</span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="hint">Click a row to open its detail view: the implied-value breakdown, the farm plan and the risks.</p>
+  </section>
+
+  <section id="detail" class="view detail" hidden></section>
+
+  <section id="view-live" class="view" hidden>
+    <h2>Live tokens — what the market pays for TVL</h2>
+    <p class="section-lede">These protocols already have a token, so they are not ranked. They are the market the multiple is read from: the median market cap per dollar of TVL among live tokens at or above the $50M floor. A category with three or more such comps is priced on its own median; the rest fall back to the global median.</p>
+    <div class="table-wrap">
+      <table id="live-table">
+        <thead>
+          <tr>
+            <th scope="col">Protocol</th>
+            <th scope="col">Category</th>
+            <th scope="col" class="num">TVL</th>
+            <th scope="col" class="num">Market cap</th>
+            <th scope="col" class="num">Mcap / TVL</th>
+            <th scope="col" class="num">7d</th>
+          </tr>
+        </thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="view-model" class="view" hidden>
+    <h2>The model — radar-2</h2>
+    <p class="section-lede">One formula, the same for every row. No protocol name is ever special-cased.</p>
+    <div class="formula">
+      <p><strong>implied value</strong> = TVL × <strong>multiple</strong> × <strong>growth multiplier</strong> × <strong>maturity multiplier</strong></p>
+      <ul>
+        <li><strong>Multiple</strong> — median market-cap-per-TVL of live-token protocols in the same category with TVL ≥ $50M, when at least 3 such comps exist; otherwise the global median over all live-token protocols with TVL ≥ $50M. Clamped to [0.02, 0.60].</li>
+        <li><strong>Growth multiplier</strong> — 1 + clamp(7-day TVL change, −60%, +120%) / 100. A protocol growing 10% in a week is worth 10% more.</li>
+        <li><strong>Maturity multiplier</strong> — 0.6 + min(age in days, 1095) / 1095 × 0.4. Age unknown counts as 365 days. A protocol that has run three years without a token scores 1.0; a new one scores 0.6.</li>
+      </ul>
+    </div>
+    <h3>Multiples by category</h3>
+    <p class="section-lede">Comps are the live-token protocols at or above the $50M floor. A category with 0 comps uses the global median.</p>
+    <div class="table-wrap">
+      <table id="mult-table">
+        <thead>
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col" class="num">Multiple</th>
+            <th scope="col" class="num">Live comps</th>
+          </tr>
+        </thead>
+        <tbody id="mult-rows"></tbody>
+      </table>
+    </div>
+    <h3>Limits — read before you farm</h3>
+    <ul class="limits">
+      <li>The snapshot is dated 2026-11-14. A protocol may have launched a token, changed TVL or shut down since.</li>
+      <li>Market cap here is circulating market cap, not fully diluted value, so the multiple is conservative: a token at launch is usually valued on fully diluted supply, which is higher.</li>
+      <li>The snapshot carries no points program, airdrop hint or governance signal. The farm plan is a way to be present, not a promise of a token.</li>
+      <li>Implied value is a model estimate, not a prediction and not financial advice.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Token Radar · radar-2 · Data: DefiLlama protocols snapshot, fetched 2026-11-14 · Board generated by <code>main.ts</code> from the sealed snapshot — no live fetch, no network.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
